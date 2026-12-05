@@ -549,7 +549,7 @@ main().catch((err) =&gt; console.error(err));</code></pre>
       <div class="gotcha"><span class="gi">04</span><div><b>カメラは明示的に割り当てる</b><p><code class="inl">scene.camera = camera</code> とするか、<code class="inl">createDefaultCamera(scene)</code>（自動割り当て）を使います。カメラがないと何も映りません。</p></div></div>
       <div class="gotcha"><span class="gi">05</span><div><b>ベクトルや色は「ただの配列」</b><p><code class="inl">Vector3</code> や <code class="inl">Color3</code> クラスはありません。位置は <code class="inl">[x, y, z]</code> か <code class="inl">{x, y, z}</code>、色は <code class="inl">[r, g, b]</code>（各 0〜1）で表します。</p></div></div>
       <div class="gotcha"><span class="gi">06</span><div><b>破棄は <code class="inl">dispose()</code> ではない</b><p>1つのメッシュを消すなら <code class="inl">removeFromScene(scene, mesh)</code>。全体を片付けるなら <code class="inl">disposeScene(scene)</code> と <code class="inl">disposeEngine(engine)</code> を使います。一時的に隠したいだけなら、削除せず <code class="inl">setSubtreeVisible(node, false)</code> で子ノードごと非表示にできます（GPU リソースはそのまま残るので、再表示が高速です）。</p></div></div>
-      <div class="gotcha"><span class="gi">07</span><div><b>Babylon.js にあってもまだ無い機能がある</b><p>Babylon Lite は開発中のエンジンです。<code class="inl">InstancedMesh</code>（→ Thin Instances で代替）、GUI（2D/3D UI）、Particle System、WebXR/VR は本稿執筆時点では未対応です。使いたい機能がある場合は、事前に公式の<a href="https://doc.babylonjs.com/lite/02-feature-comparison/" target="_blank" rel="noopener">機能比較ページ</a>で対応状況を確認しましょう。</p></div></div>
+      <div class="gotcha"><span class="gi">07</span><div><b>Babylon.js にあってもまだ無い機能がある</b><p>Babylon Lite は開発中のエンジンで、対応状況はリリースごとに変わります。v1.43.1 時点では、<code class="inl">InstancedMesh</code> は設計上の対象外（→ Thin Instances で代替）、GUI（2D/3D UI）は未対応です。以前は未対応だった Particle System（Node Particle Editor のグラフを CPU でシミュレーション。GPU パーティクルは無し）と WebXR（実験的。ブラウザ側が WebGPU 用のドラフト仕様に対応している必要あり）は<strong>部分対応</strong>に、SSAO は対応済みになりました。使いたい機能がある場合は、事前に公式の<a href="https://doc.babylonjs.com/lite/02-feature-comparison/" target="_blank" rel="noopener">機能比較ページ</a>で対応状況を確認しましょう。</p></div></div>
     </div>
   </section>
 
@@ -588,7 +588,7 @@ main().catch((err) =&gt; console.error(err));</code></pre>
 
 <footer>
   <div class="fw">
-    <span>Babylon Lite 入門ガイド · 初学者向け学習ページ</span>
+    <span>Babylon Lite 入門ガイド · 初学者向け学習ページ · 対象バージョン: @babylonjs/lite v1.43.1（2026 年 12 月時点）</span>
     <span>出典: <a href="https://github.com/BabylonJS/Babylon-Lite" target="_blank" rel="noopener">Babylon-Lite 公式 docs</a> / <a href="https://liteplayground.babylonjs.com/" target="_blank" rel="noopener">Lite Playground</a> / <a href="https://github.com/cx20/babylon-lite-demo-guide" target="_blank" rel="noopener">cx20 デモ解説</a></span>
   </div>
 </footer>

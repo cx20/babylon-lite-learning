@@ -14,6 +14,7 @@ python -m http.server 8000
 
 - WebGPU 対応ブラウザ（Chrome / Edge 113+ など）を推奨します。
 - ページ内のサンプルコードは、そのまま [Lite Playground](https://liteplayground.babylonjs.com/) に貼り付けて動かせます。
+- 記述とサンプルコードは **`@babylonjs/lite` v1.43.1**（2026 年 12 月時点の最新リリース）を対象にしています。
 
 ## ページ
 

@@ -170,16 +170,17 @@ main().catch((err) =&gt; console.error(err));</code></pre>
   <!-- 04 pbr -->
   <section id="pbr">
     <div class="section-head"><span class="eyebrow">04 — 質感</span><h2>PBR・IBL・発光</h2></div>
-    <p>Tetris のつやつやしたブロックのような質感は、<strong>PBR マテリアル</strong>と<strong>画像ベースの環境光（IBL）</strong>の組み合わせで作ります。<code class="inl">loadEnvironment()</code> で環境（映り込み）を読み込み、<code class="inl">createPbrMaterial()</code> の <code class="inl">metallicFactor</code> / <code class="inl">roughnessFactor</code> で金属感・つや、<code class="inl">emissiveColor</code> で<strong>自発光（光るブロック）</strong>を表現します。</p>
-    <div class="callout warn"><span class="ci" aria-hidden="true">⚠️</span><div><h4><code class="inl">brdfUrl</code> は必須</h4><p><code class="inl">loadEnvironment()</code> は BRDF LUT 画像を必ず読み込みます。<code class="inl">brdfUrl</code> を省くと「<code class="inl">The source image could not be decoded</code>」エラーになります。Playground では <code class="inl">brdfUrl: "/brdf-lut.png"</code> が使えます。</p></div></div>
+    <p>Tetris のつやつやしたブロックのような質感は、<strong>PBR マテリアル</strong>と<strong>画像ベースの環境光（IBL）</strong>の組み合わせで作ります。<code class="inl">loadEnvironment()</code> で環境（映り込み）を読み込み、<code class="inl">createPbrMaterial()</code> の <code class="inl">metallicFactor</code> / <code class="inl">roughnessFactor</code> で金属感・つや、<code class="inl">setPbrEmissive()</code> で<strong>自発光（光るブロック）</strong>を表現します。</p>
+    <div class="callout warn"><span class="ci" aria-hidden="true">⚠️</span><div><h4><code class="inl">brdfUrl</code> は必須（v1.43.1 時点）</h4><p><code class="inl">loadEnvironment()</code> は BRDF LUT 画像を必ず読み込みます。<code class="inl">brdfUrl</code> を省くと「<code class="inl">The source image could not be decoded</code>」エラーになります。Playground では <code class="inl">brdfUrl: "/brdf-lut.png"</code> が使えます。なお開発版（master）では LUT がエンジンに同梱され、次のリリース以降は <code class="inl">brdfUrl</code> を省略できるようになる見込みです（指定したままでも動きます）。</p></div></div>
+    <div class="callout warn"><span class="ci" aria-hidden="true">🔧</span><div><h4>発光などの PBR オプション機能は <code class="inl">setPbr～()</code> で設定する</h4><p>v1.20 以降、発光・クリアコート・シーン（sheen）・透過などの PBR オプション機能は、<code class="inl">createPbrMaterial()</code> の引数ではなく <code class="inl">setPbrEmissive(mat, [r, g, b])</code> / <code class="inl">setPbrClearCoat()</code> / <code class="inl">setPbrSheen()</code> / <code class="inl">setPbrTransmission()</code> といった<strong>独立関数（opt-in）</strong>で設定します。使わないシーンのバンドルにシェーダコードを含めないためです。以前の <code class="inl">createPbrMaterial({ emissiveColor: … })</code> という書き方は無視され、光らなくなるので注意してください。<code class="inl">registerScene()</code> の前に呼びます。</p></div></div>
     <div class="sample">
       <div class="sample-head"><span class="st-num">04</span><h3>金属球と発光ブロック</h3></div>
-      <p class="sample-note">環境（IBL）を読み込み、つやのある金属球と、<code class="inl">emissiveColor</code> で光る箱を並べます。</p>
+      <p class="sample-note">環境（IBL）を読み込み、つやのある金属球と、<code class="inl">setPbrEmissive()</code> で光る箱を並べます。</p>
       <div class="code">
         <div class="code-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="file">04-pbr-ibl-emissive.ts</span><span class="spacer"></span><span class="lang">typescript</span><button class="copy" type="button">コピー</button></div>
         <pre><code>import {
     createEngine, createSceneContext, createDefaultCamera, attachControl,
-    createHemisphericLight, createSphere, createBox, createPbrMaterial,
+    createHemisphericLight, createSphere, createBox, createPbrMaterial, setPbrEmissive,
     loadEnvironment, addToScene, registerScene, startEngine,
 } from "@babylonjs/lite";
 
@@ -205,12 +206,15 @@ async function main() {
     });
     addToScene(scene, metal);
 
-    // 自ら発光する箱（emissiveColor）= 光るブロック
+    // 自ら発光する箱 = 光るブロック
     const glow = createBox(engine);
     glow.position.set(1.6, 0, 0);
-    glow.material = createPbrMaterial({
-        baseColorFactor: [0.05, 0.05, 0.05, 1], roughnessFactor: 0.4, emissiveColor: [0.1, 0.6, 1.0],
+    const glowMat = createPbrMaterial({
+        baseColorFactor: [0.05, 0.05, 0.05, 1], roughnessFactor: 0.4,
     });
+    // 発光色は opt-in の setPbrEmissive() で設定する（registerScene の前に呼ぶ）
+    setPbrEmissive(glowMat, [0.1, 0.6, 1.0]);
+    glow.material = glowMat;
     addToScene(scene, glow);
 
     // 読み込んだ内容に合わせてカメラを自動配置
@@ -223,7 +227,7 @@ async function main() {
 main().catch((err) =&gt; console.error(err));</code></pre>
       </div>
     </div>
-    <div class="callout tip"><span class="ci" aria-hidden="true">✨</span><div><h4>まぶしさ（Bloom）を足すなら</h4><p><code class="inl">emissiveColor</code> は「明るい色」を出すだけです。光が<b>にじむ</b>効果は後処理の Bloom（08 節）で足します。</p></div></div>
+    <div class="callout tip"><span class="ci" aria-hidden="true">✨</span><div><h4>まぶしさ（Bloom）を足すなら</h4><p>発光色（<code class="inl">setPbrEmissive</code>）は「明るい色」を出すだけです。光が<b>にじむ</b>効果は後処理の Bloom（08 節）や、発光部分だけをにじませる Glow（<code class="inl">createGlowPostProcessTask</code>）で足します。</p></div></div>
     <div class="callout"><span class="ci" aria-hidden="true">📦</span><div><h4>glTF 拡張は自動で有効になる</h4><p><code class="inl">loadGltf()</code> はモデルが使う拡張（Draco / meshopt 圧縮、KTX2 / WebP テクスチャ、クリアコートや透過（transmission）などの <code class="inl">KHR_materials_*</code> 系）を自動検出し、必要なデコーダだけを動的に読み込みます。使わないシーンにはバンドルコストがかかりません。対応一覧は公式<a href="https://doc.babylonjs.com/lite/03-porting-guide/" target="_blank" rel="noopener">移行ガイドの拡張表</a>にあります。</p></div></div>
   </section>
 
@@ -236,7 +240,7 @@ main().catch((err) =&gt; console.error(err));</code></pre>
     <div class="callout warn"><span class="ci" aria-hidden="true">⚠️</span><div><h4>登録関数が変わる</h4><p>影を使うシーンは <code class="inl">registerScene()</code> の代わりに <code class="inl">registerSceneWithShadowSupport()</code> で登録します（影のスケジューリングを組み込むため）。</p></div></div>
     <div class="sample">
       <div class="sample-head"><span class="st-num">05</span><h3>地面に落ちる球の影</h3></div>
-      <p class="sample-note">方向性ライト＋ESM シャドウ。球が caster、地面が receiver です。</p>
+      <p class="sample-note">方向性ライト＋ESM シャドウ。球が caster、地面が receiver です。方向性ライトでも<b>影の計算には位置が使われる</b>ため、<code class="inl">sun.position.set(...)</code> でライトを物体より「光源側」に置いています（原点のままだと球が投影範囲から外れ、影が出ません）。</p>
       <div class="code">
         <div class="code-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="file">05-shadows.ts</span><span class="spacer"></span><span class="lang">typescript</span><button class="copy" type="button">コピー</button></div>
         <pre><code>import {
@@ -260,6 +264,9 @@ async function main() {
 
     // 影を落とす方向性ライト
     const sun = createDirectionalLight([-1, -2, -1], 1.2);
+    // 影の投影はライトの position を起点に計算される（既定は原点）。
+    // 光の向きと逆方向に離して置き、球と地面が「ライトより先」に来るようにする
+    sun.position.set(5, 10, 5);
     addToScene(scene, sun);
 
     // 影を受ける地面
@@ -353,7 +360,7 @@ async function main() {
 main().catch((err) =&gt; console.error(err));</code></pre>
       </div>
     </div>
-    <div class="callout tip"><span class="ci" aria-hidden="true">🔁</span><div><h4>dirty 通知を自動化する：<code class="inl">enableMaterialTracking()</code></h4><p>毎回 <code class="inl">markMaterialUboDirty()</code> を呼ぶ代わりに、<code class="inl">enableMaterialTracking(material)</code> を一度呼ぶと、以降のプロパティ変更（<code class="inl">mat.diffuseColor[0] = 0.5</code> のような配列の書き換えも含む）を自動検知してくれます。オプトイン方式なので、import しないシーンにはバンドルコストがかかりません。</p></div></div>
+    <div class="callout tip"><span class="ci" aria-hidden="true">🔁</span><div><h4>dirty 通知を自動化する：<code class="inl">enableMaterialTracking()</code></h4><p>毎回 <code class="inl">markMaterialUboDirty()</code> を呼ぶ代わりに、<code class="inl">await enableMaterialTracking(material)</code> を一度呼ぶと、以降のプロパティ変更（<code class="inl">mat.diffuseColor[0] = 0.5</code> のような配列の書き換えも含む）を自動検知してくれます。オプトイン方式なので、import しないシーンにはバンドルコストがかかりません。</p></div></div>
   </section>
 
   <hr class="divider">
@@ -457,7 +464,7 @@ const bloom = createBloomPostProcessTask(
         </div>
       </div>
     </div>
-    <div class="callout warn"><span class="ci" aria-hidden="true">⚡</span><div><h4>どちらも「部分対応」</h4><p>スプライトは Babylon.js の <code class="inl">SpriteManager</code> と同じ機能ではありません（レイヤー・ビルボード表示などの一部のみ）。後処理も Bloom などは使えますが、DOF・SSAO のような内蔵パイプラインはまだありません（<a href="https://doc.babylonjs.com/lite/02-feature-comparison/" target="_blank" rel="noopener">公式機能比較</a>）。</p></div></div>
+    <div class="callout warn"><span class="ci" aria-hidden="true">⚡</span><div><h4>スプライトは「部分対応」、後処理は対応済み</h4><p>スプライトは Babylon.js の <code class="inl">SpriteManager</code> と同じ機能ではありません（2D レイヤー・深度付きスプライト・ビルボード表示などの一部のみ）。一方、後処理は Bloom に加えて被写界深度（DOF）・TAA・SMAA・SSAO（<code class="inl">createSsaoTask</code>）がフレームグラフの task として揃い、公式機能比較でも「対応済み」になりました。Glow は <code class="inl">createGlowPostProcessTask</code> で使えますが、HighlightLayer 相当はまだありません（<a href="https://doc.babylonjs.com/lite/02-feature-comparison/" target="_blank" rel="noopener">公式機能比較</a>）。</p></div></div>
     <div class="callout"><span class="ci" aria-hidden="true">📚</span><div><h4>詳しくは公式ドキュメント</h4><p>スプライトは <code class="inl">architecture/32-sprites</code>、後処理は <code class="inl">architecture/29-post-process</code> に詳細があります（<a href="https://github.com/BabylonJS/Babylon-Lite/tree/master/docs/lite/architecture" target="_blank" rel="noopener">docs/lite/architecture</a>）。</p></div></div>
   </section>
 
@@ -471,7 +478,7 @@ const bloom = createBloomPostProcessTask(
       <table>
         <thead><tr><th>デモ</th><th>主な技術</th><th>中心となる API</th></tr></thead>
         <tbody>
-          <tr><td>Minecraft 風<br>ボクセル</td><td class="lite">大量描画 / カスタムシェーダ / 発光</td><td class="lite"><span class="m">setThinInstances, createShaderMaterial, emissiveColor</span></td></tr>
+          <tr><td>Minecraft 風<br>ボクセル</td><td class="lite">大量描画 / カスタムシェーダ / 発光</td><td class="lite"><span class="m">setThinInstances, createShaderMaterial, setPbrEmissive</span></td></tr>
           <tr><td>Tetris</td><td class="lite">PBR / HDR・IBL / 大量描画</td><td class="lite"><span class="m">createPbrMaterial, loadEnvironment, setThinInstances</span></td></tr>
           <tr><td>Sandblox</td><td class="lite">大量描画 / ピッキング / 物理</td><td class="lite"><span class="m">setThinInstances, createGpuPicker</span></td></tr>
           <tr><td>DOOM 風</td><td class="lite">スプライト / 物理・レイ</td><td class="lite"><span class="m">createSpriteRenderer, loadSpriteAtlas</span></td></tr>
@@ -507,7 +514,7 @@ const bloom = createBloomPostProcessTask(
       </a>
       <a class="link-card" href="https://doc.babylonjs.com/lite/02-feature-comparison/" target="_blank" rel="noopener">
         <span class="lc-t">機能比較（Lite vs Babylon.js） <span class="ar" aria-hidden="true">→</span></span>
-        <span class="lc-s">GUI・Particle・WebXR など、まだ無い機能もここで確認できる。</span>
+        <span class="lc-s">GUI のような未対応機能や、Particle・WebXR などの部分対応の状況をここで確認できる。</span>
       </a>
       <a class="link-card" href="https://doc.babylonjs.com/lite/05-headless-null-engine/" target="_blank" rel="noopener">
         <span class="lc-t">Headless（Null Engine） <span class="ar" aria-hidden="true">→</span></span>
@@ -519,7 +526,7 @@ const bloom = createBloomPostProcessTask(
 
 <footer>
   <div class="fw">
-    <span>Babylon Lite 応用編 · Demo で使う API</span>
+    <span>Babylon Lite 応用編 · Demo で使う API · 対象バージョン: @babylonjs/lite v1.43.1（2026 年 12 月時点）</span>
     <span>出典: <a href="https://github.com/BabylonJS/Babylon-Lite" target="_blank" rel="noopener">Babylon-Lite docs</a> / <a href="https://github.com/cx20/babylon-lite-demo-guide" target="_blank" rel="noopener">cx20 demo-guide</a></span>
   </div>
 </footer>
